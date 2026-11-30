@@ -1,0 +1,17 @@
+# IKB21403 --> Vulnerability Analysis
+A hands-on repository for IKB21403 Vulnerability Analysis. Students will find lab instructions, reporting templates, and example solutions to practice real-world vulnerability assessment workflows.
+
+## List of task
+| Item                                      | Lab   | URL |
+|-------------------------------------------|--------|-----|
+| Threat VS Vulnerability                   | Lab 1 ||
+| Vulnerable Machine: Bluemoon              | Lab 2 ||
+| Vulnerable Machine: PwnDrive Academy      | Lab 3 ||
+| PASSIVE FOOTPRINTINGs                     | Lab 4 ||
+| ACTIVE FOOTPRINTINGs                      | Lab 5 ||
+| Vulnerable Machine:       | Week 6 |
+| Vulnerable Machine:       | Week 7 |
+| Vulnerable Machine:       | Week 8 |
+| Vulnerable Machine:       | Week 9 |
+| Vulnerable Machine:       | Week 10|
+
