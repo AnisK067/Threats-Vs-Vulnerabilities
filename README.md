@@ -4,11 +4,11 @@ A hands-on repository for IKB21403 Vulnerability Analysis. Students will find la
 ## List of task
 | Item                                      | Lab   | URL |
 |-------------------------------------------|--------|-----|
-| Threat VS Vulnerability                   | Lab 1 ||
+| Threat VS Vulnerability                   | Lab 1 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W2-Lab%201.md|
 | Vulnerable Machine: Bluemoon              | Lab 2 ||
 | Vulnerable Machine: PwnDrive Academy      | Lab 3 ||
-| PASSIVE FOOTPRINTINGs                     | Lab 4 ||
-| ACTIVE FOOTPRINTINGs                      | Lab 5 ||
+| PASSIVE FOOTPRINTINGs                     | Lab 4 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W5-Lab%204.md|
+| ACTIVE FOOTPRINTINGs                      | Lab 5 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W6-Lab%205.md|
 | Vulnerable Machine:       | Week 6 |
 | Vulnerable Machine:       | Week 7 |
 | Vulnerable Machine:       | Week 8 |
