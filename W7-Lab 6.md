@@ -4,7 +4,6 @@
 **Class:** _L01-B04_  
 **Environment:** Kali Linux 2026.2 (VirtualBox, NAT), Nmap 7.99, Metasploit v6.4.135-dev
 
-
 ---
 
 ## Lab A: Nmap
@@ -21,10 +20,11 @@ echo "<html><body><h1>Welcome to the Nmap Lab</h1></body></html>" > index.html
 python3 -m http.server 8000
 ```
 
-**Finding:** The first `apt update` failed with `Temporary failure resolving 'http.kali.org'` (no network in the VM). After fixing the VM network, `apt update` fetched 77.7 MB from `mirror.aktkn.sg`. The `lab` folder already existed, so I used `cd ~/lab` and `mkdir -p http-server`. The server then printed `Serving HTTP on 0.0.0.0 port 8000`.
+**Finding:** The first `apt update` fetched 77.7 MB from `mirror.aktkn.sg`. The `lab` folder already existed, so I used `cd ~/lab` and `mkdir -p http-server`. The server then printed `Serving HTTP on 0.0.0.0 port 8000`.
 
-![apt update failure and fix](screenshots/a1_apt_update.png)
-![server running](screenshots/a1_server_running.png)
+![apt update after fixing the network](l6-1.png)
+![setup commands](l6-1%282%29.png)
+![server running](l6-2.png)
 
 ### A2. Basic scan (step 8)
 
@@ -36,7 +36,7 @@ nmap -p 8000 localhost
 
 **Analysis:** The port is open. `http-alt` is only a label that Nmap takes from the port number (8000 is registered as http-alt in `nmap-services`). Nothing has been probed yet, so the name is unverified.
 
-![nmap basic](screenshots/a2_nmap_basic.png)
+![nmap basic](l6-3.png)
 
 ### A3. Comparing options (step 9)
 
@@ -62,20 +62,22 @@ sudo nmap -sS -p 8000 localhost
 - On this Kali VM, the default scan run without `sudo` already reported "Initiating SYN Stealth Scan", so the default and `-sS` behave the same. `-sT` is the only true connect scan of the three.
 - `-sS` sends SYN, receives SYN/ACK and answers RST, so it never completes the handshake. `-sT` completes the full handshake, which makes it noisier and more likely to be logged by the target.
 
-![nmap -sV, -v, -sT](screenshots/a3_nmap_options.png)
-![nmap -sS](screenshots/a3_nmap_sS.png)
-![server log after -sV](screenshots/a3_server_log.png)
+![nmap -sV](l6-4.png)
+![nmap -v](l6-5.png)
+![nmap -sT](l6-6.png)
+![nmap -sS](l6-7.png)
+
+**Server log:** the `http.server` terminal logged the requests made while scanning: `GET / HTTP/1.0`, `POST /sdk` (501), `GET /nmaplowercheck...`, `GET /evox/about` and `GET /HNAP1` (404), and a final `GET / HTTP/1.1` (200). These are the probes `-sV` sends to work out what the service is, which is how it identified SimpleHTTPServer 0.6 (Python 3.13.12). The log also shows a `ConnectionResetError: Connection reset by peer` traceback, which appears when a scan connection is dropped abruptly. It is harmless and does not stop the server.
+
+![server log with scan probes](l6-2.png)
 
 ### A4. Scanning another site (step 12)
 
 Target: `scanme.nmap.org` (provided by the Nmap project for testing).
 
 ```bash
-nmap -F scanme.nmap.org              # top 100 ports
 nmap -p 1-1000 scanme.nmap.org       # ports 1-1000
 sudo nmap -sV -p 22,80 scanme.nmap.org
-sudo nmap -O -p 22,80 scanme.nmap.org
-sudo nmap -O -p 1-100 scanme.nmap.org
 ```
 
 | Scan | Open | Closed | Filtered | Time |
@@ -104,10 +106,8 @@ These versions match an old Ubuntu release that is long out of support. In a rea
 - The guesses (VirtualBox, Slirp, QEMU) describe my own VM's virtual NAT network, not the target, whose service banners say Ubuntu. The NAT layer is the most likely cause of the distorted fingerprint.
 - **Conclusion:** banner-based `-sV` was more trustworthy than `-O` here. OS fingerprinting is an inference from packet behaviour and is easily distorted by NAT and firewalls.
 
-![scanme top 100](screenshots/a4_scanme_100.png)
-![scanme 1-1000](screenshots/a4_scanme_1000.png)
-![scanme -sV and -O](screenshots/a4_scanme_sV_O.png)
-![scanme -O 1-100](screenshots/a4_scanme_O_1_100.png)
+![scanme 1-1000](l6-8.png)
+![scanme -sV](l6-9.png)
 
 ### A5. Other options from `nmap --help`
 
@@ -168,10 +168,10 @@ nmap -p 8000 10.0.2.15
 - Metasploit only reports open ports. It gives no service name or version, unlike `nmap -sV`.
 - **Lesson:** a scanner that finds nothing does not prove a port is closed. Cross-check with a second tool or scan method.
 
-![msf search and options](screenshots/b_msf_options.png)
-![msf SYN result 127.0.0.1](screenshots/b_msf_syn_localhost.png)
-![msf SYN result 10.0.2.15](screenshots/b_msf_syn_eth0.png)
-![msf TCP result and nmap cross-check](screenshots/b_msf_tcp.png)
+![msf search](l6-b2.png)
+![msf option](l6-b3.png)
+![msf SYN result 127.0.0.1](l6-b5.png)
+![msf SYN result 10.0.2.15](l6-b4.png)
 
 ---
 
@@ -235,8 +235,8 @@ for i in h.findall('ReportItem'):
 EOF
 ```
 
-![Nessus hosts / vulnerabilities](screenshots/c1_nessus_summary.png)
-![Critical finding details](screenshots/c1_nessus_critical.png)
+![Nessus hosts / vulnerabilities](c1_nessus_summary.png)
+![Critical finding details](c1_nessus_critical.png)
 
 ### C2. `packet1.pcap` (Wireshark)
 
@@ -258,9 +258,9 @@ wireshark packet1.pcap &
 
 **Analysis:** This is a ping exchange, not a port scan. Every request received a reply, so the target was alive and reachable. It corresponds to host discovery (ping sweep) in the lecture slides. The request TTL of 63 most likely started at 64 and passed through one hop (the firewall that captured it). Default TTL is only a hint about the OS (64 suggests Linux/Unix, 128 Windows), not proof.
 
-![packet1 list](screenshots/c2_packet1_list.png)
-![packet1 IP and ICMP expanded](screenshots/c2_packet1_ttl.png)
-![packet1 conversations and protocol hierarchy](screenshots/c2_packet1_stats.png)
+![packet1 list](l6-c1.png)
+![packet1 IP and ICMP expanded](l6-c2.png)
+![packet1 conversations and protocol hierarchy](l6-c3.png)
 
 ### C3. `packet2.pcap` (Wireshark)
 
@@ -298,12 +298,13 @@ tcp.port==4444                           # session on port 4444
 - Full handshakes mean a connect-style method, similar to `nmap -sT`, rather than a SYN scan (which would end with RST and no final ACK).
 - A defender would detect this by watching for one source connecting to many distinct ports over time, and by tuning IDS thresholds for slow scans.
 
-![packet2 SYN filter](screenshots/c3_syn_filter.png)
-![packet2 SYN/ACK filter](screenshots/c3_synack_filter.png)
-![packet2 RST filter (0 packets)](screenshots/c3_rst_filter.png)
-![packet2 port 4444 session](screenshots/c3_port4444.png)
-![packet2 TCP conversations](screenshots/c3_conversations.png)
-![packet2 Follow TCP Stream, port 4444](screenshots/c3_follow_stream.png)
+![packet2 SYN filter](l6-c11.png)
+![packet2 SYN/ACK filter](l6-c12.png)
+![packet2 RST filter (0 packets)](l6-c13.png)
+![packet2 port 4444 session](l6-c14.png)
+![packet2 frame 15 details](l6-c14_tcp_frame.png)
+![packet2 TCP conversations](l6-c14_tcp_frame_2.png)
+![packet2 Follow TCP Stream, port 4444](l6-c14.png)
 
 ---
 
