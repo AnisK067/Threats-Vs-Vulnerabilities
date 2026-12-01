@@ -235,8 +235,8 @@ for i in h.findall('ReportItem'):
 EOF
 ```
 
-![Nessus hosts / vulnerabilities](c1_nessus_summary.png)
-![Critical finding details](c1_nessus_critical.png)
+![Nessus hosts / vulnerabilities](l6-c15.png)
+![Critical finding details](l6-c16.png)
 
 ### C2. `packet1.pcap` (Wireshark)
 
