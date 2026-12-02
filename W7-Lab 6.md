@@ -316,3 +316,147 @@ tcp.port==4444                           # session on port 4444
 - OS fingerprinting (`-O`) was distorted by NAT. Banner-based service detection was more reliable.
 - Nessus finds known vulnerabilities, not just ports. The scanned host had critical, confirmed problems such as a bind shell, a root backdoor and an end-of-life OS.
 - Scanning must only be done on authorised targets (my own VM and `scanme.nmap.org`).
+
+
+# Task W6/W7: File Analysis (Scanning Result)
+
+## Question 1: Analyse `packet1.pcap` and find the flag
+
+**Flag: `SUCTF2023{ai_is_cool}`**
+
+**Steps**
+1. Open the file in Wireshark: `wireshark packet1.pcap &`
+2. Statistics → Protocol Hierarchy shows 41 packets, all ICMP (20 echo request/reply pairs, one per second).
+3. Normal pings are 98 bytes, so apply the display filter `frame.len != 98`. Only **frame 37** remains.
+4. Frame 37 is an ICMP echo reply (172.24.20.31 to 171.64.20.62) with **no matching request** and a 28-byte payload instead of the usual 56.
+5. The payload (hex `55315644564559794d44497a6532467058326c7a58324e7662327839`) reads as ASCII `U1VDVEYyMDIze2FpX2lzX2Nvb2x9`, which is Base64.
+6. Decode it:
+
+```bash
+echo U1VDVEYyMDIze2FpX2lzX2Nvb2x9 | base64 -d
+```
+
+
+## Question 2: Analyse `packet2.pcap` and find the flag
+
+**Result:** the file transferred over FTP contains the link `https://tinyurl.com/yr5zprz4`.  
+**Flag (text shown by the link):** _write what the link shows after opening it in your VM_
+
+**Steps**
+1. Open the file: `wireshark packet2.pcap &`
+2. The capture has 794 packets: 668 ICMP pings and 126 TCP packets forming 11 connections. All pings follow the normal pattern.
+3. Filter `tcp.flags.syn==1 && tcp.flags.ack==0` shows 11 connections to 11 ports. All received a SYN/ACK, and `tcp.flags.reset==1` shows 0 packets. This is **not a port scan**: every connection carries data.
+4. Follow TCP Stream on each port shows a conversation split across ports:
+
+| Port | Direction | Content |
+|---|---|---|
+| 4444 | client to server | `Hello` |
+| 4444 | server to client | `How are you?` |
+| 4444 | client to server | `Are you a robot?` |
+| 21 (FTP) | both | Anonymous login, then `RETR global_thermonuclear_war.gamerules.txt` (29 bytes) |
+| 37697 (FTP data) | server to client | `https://tinyurl.com/yr5zprz4` |
+| 8888 | client to server | `Did you ever play tic-tac-toe?` |
+| 9999 | server to client | `Yeah. Of course.` |
+| 10000 | client to server | `But you don't play anymore?` |
+| 10001 | server to client | `No` |
+| 10100 | client to server | `Why?` |
+| 10110 | server to client | `Because it's a boring game. It's always a tie.` |
+| 10111 | client to server | `Exactly. There's no way to win.` |
+| 10112 | server to client | `The game itself is pointless.` |
+
+5. The FTP server's reply to `PASV` is `227 Entering Passive Mode (171,64,20,62,147,65)`. The data port is 147 x 256 + 65 = **37697**. Follow TCP Stream on `tcp.port==37697` shows the downloaded file, which holds the link.
+
+```
+tcp.port==4444
+tcp.port==21
+tcp.port==37697
+```
+
+## Question 3: Interpret an Nmap output
+
+```
+PORT     STATE SERVICE      VERSION
+21/tcp   open  ftp          vsftpd 2.3.4
+22/tcp   open  ssh          OpenSSH 5.3p1
+80/tcp   open  http         Apache 2.2.8
+139/tcp  open  netbios-ssn
+445/tcp  open  microsoft-ds Windows 7 Professional 7601 Service Pack 1
+```
+
+### 3.1 and 3.2 What can an attacker do, and what vulnerabilities are likely?
+
+| Port | What an attacker can do | Likely vulnerabilities |
+|---|---|---|
+| 21 vsftpd 2.3.4 | Anonymous or brute-force login, file upload/download, and the backdoor gives a remote shell | The backdoored vsftpd 2.3.4 build (CVE-2011-2523): a username ending in `:)` opens a root shell on port 6200 |
+| 22 OpenSSH 5.3p1 | Brute-force or password-guess logins, enumerate valid usernames, use stolen keys for access | Outdated release with known weaknesses, including username enumeration (CVE-2018-15473) and old, weak crypto settings |
+| 80 Apache 2.2.8 | Probe web apps and files, read server information, attack hosted apps | End-of-life branch with many CVEs, such as the Range-header DoS (CVE-2011-3192) and cookie disclosure (CVE-2012-0053) |
+| 139 netbios-ssn | Enumerate shares, users and hostnames, try null sessions | Information disclosure through NetBIOS/SMB enumeration |
+| 445 microsoft-ds (Windows 7 SP1) | Enumerate shares, relay or crack credentials, run code remotely | EternalBlue (MS17-010, CVE-2017-0144) if unpatched, plus SMBv1 weaknesses |
+
+_Note:_ vsftpd, OpenSSH and Apache with these versions look like a Linux host, while port 445 reports Windows 7. One machine would not normally run both, so the output may combine two hosts.
+
+### 3.3 Which one is the highest risk and why?
+
+**vsftpd 2.3.4 on port 21.** The version alone identifies a backdoored build that gives a root shell to an unauthenticated attacker, with no credentials and almost no skill. SMB on port 445 is a close second: if Windows 7 is missing the MS17-010 patch, EternalBlue gives SYSTEM access and can spread automatically. Service Pack 1 alone does not prove the patch is missing.
+
+### 3.4 What attack path can be built from this?
+
+1. Scan and enumerate (`nmap -sV`, SMB and FTP scripts) to confirm versions.
+2. Trigger the vsftpd backdoor to get a root shell on the Linux host.
+3. Collect credentials, SSH keys and configuration files from that host.
+4. Reuse those credentials against SSH (22) and SMB (139/445).
+5. Move laterally and persist, then reach data on the web server or shares.
+
+### 3.5 What should be the remediation?
+
+- **21:** remove vsftpd 2.3.4 and install a current, verified build. Disable FTP or replace it with SFTP, and block anonymous login.
+- **22:** upgrade OpenSSH, disable password login in favour of keys, restrict access by IP, and add fail2ban.
+- **80:** upgrade to a supported Apache 2.4.x, disable unused modules, and apply security headers and a WAF.
+- **139/445:** apply MS17-010 and all Windows updates, disable SMBv1, require SMB signing, and block 139/445 at the firewall.
+- **Overall:** segment the network, close unused ports, and rescan after the changes.
+
+---
+
+## Question 4: Identify the OS (TTL fingerprinting)
+
+The TTL seen in a packet is the sender's starting value minus one for every router passed. Round up to the nearest default (64, 128 or 255) to guess the OS. This is only a hint, because TTL can be changed.
+
+| Image | TTL | OS | Reason |
+|---|---|---|---|
+| 1 | 64 (ping to localhost) | Linux/Unix | 64 is the default TTL on Linux and macOS, and localhost has no hops |
+| 2 | 255 (Wireshark, 10.1.4.100 to 10.1.4.4) | Network device such as a Cisco router | 255 is the default for Cisco IOS |
+| 3 | 128 (reply from 192.168.122.239) | Windows | 128 is the default for Windows |
+
+---
+
+## Question 5: Analyse the Nessus file (Ghostcat)
+
+The answers below come from `Network_Scan.nessus` (plugin 134862, "Apache Tomcat AJP Connector Request Injection (Ghostcat)", risk High). The Nessus results can be read from the file with a short Python script.
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | Affected port | **8009** (service ajp13) |
+| 2 | Affected protocol | **TCP**, using AJP (Apache JServ Protocol) |
+| 3 | CVSS score | **7.5** (CVSS v2 base, vector `CVSS2#AV:N/AC:L/Au:N/C:P/I:P/A:P`). The v3 score is **9.8** (`CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`). |
+| 4 | Related exploit | Nessus marks `exploit_available: true` ("Exploits are available") and `exploited_by_nessus: true`. A public Metasploit module exists (`auxiliary/admin/http/tomcat_ghostcat`, referencing EDB 48143), and Exploit-DB hosts the Metasploit version (EDB-ID 49039). These module names come from web research, not from the scan file. |
+| 5 | CVE | **CVE-2020-1938** (Ghostcat). Nessus also lists **CVE-2020-1745**. |
+
+**What it is:** The AJP connector on port 8009 accepts requests from an unauthenticated attacker, which lets them read files from the web application. If the server also allows file uploads, it can lead to code execution.
+
+**Fix:** upgrade Tomcat to a fixed release (9.0.31, 8.5.51 or 7.0.100 or later), require authorization on the AJP connector, and block port 8009 from untrusted hosts.
+
+```bash
+python3 nessus_summary.py          # summary and critical findings
+python3 nessus_summary.py 134862   # Ghostcat details
+```
+
+---
+
+## Conclusion
+
+- Hidden data can sit in unusual packets (a stray ICMP reply) or be split across many ports with an FTP transfer, so captures need protocol statistics and stream-following, not only a quick look.
+- Version banners from Nmap point straight to known vulnerabilities, and vsftpd 2.3.4 is the most severe in this output.
+- TTL gives a quick, imperfect hint about the operating system.
+- Nessus confirmed the Ghostcat weakness on port 8009 and marked it as exploitable, which makes upgrading Tomcat and closing the AJP port the priority.
+
+
