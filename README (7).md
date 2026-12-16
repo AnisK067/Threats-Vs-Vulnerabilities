@@ -43,8 +43,8 @@
 | Evidence | Screenshot |
 |---|---|
 | Kali `ip addr` | ![](S1%20(2).png) |
-| Metasploitable `ip addr` | ![](images/setup_metasploitable_ip.png) |
-| Ping Kali → Metasploitable (TTL 64) | ![](images/setup_ping.png) |
+| Metasploitable `ip addr` | ![](S1%20.png) |
+| Ping Kali → Metasploitable (TTL 64) | ![](S1%20(3).png) |
 | Ubuntu `ip addr` (10.0.2.6) | ![](images/setup_ubuntu_ip.png) |
 | Ubuntu SNMP listening on 0.0.0.0:161 | ![](images/setup_ubuntu_snmp.png) |
 | Ubuntu strongSwan loaded | ![](images/setup_ubuntu_ike.png) |
