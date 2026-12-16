@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Name** | `NUR ANIS NAJWA BINTI KAMARUDIN` |
+| **Name** | `NUR ANIS NAJWA BINTI KAMARUDIN (52215125486)` |
 | **Class** | `B01-LO4` |
 | **Course** | IKB21403 Vulnerability Analysis, Chapter 5 Enumeration |
 | **Challenges attempted** | **30 of 30** |
