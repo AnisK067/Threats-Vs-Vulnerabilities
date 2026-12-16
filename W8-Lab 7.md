@@ -20,9 +20,6 @@
 3. [Section A: Basic enumeration (Ch. 1 to 10)](#3-section-a-basic-enumeration)
 4. [Section B: Intermediate enumeration (Ch. 11 to 20)](#4-section-b-intermediate-enumeration)
 5. [Section C: Advanced enumeration (Ch. 21 to 30)](#5-section-c-advanced-enumeration)
-6. [Overall limitations](#6-overall-limitations)
-7. [Conclusion](#7-conclusion)
-
 ---
 
 ## 1. Lab environment
