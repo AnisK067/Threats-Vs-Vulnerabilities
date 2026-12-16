@@ -47,9 +47,9 @@
 | Ping Kali → Metasploitable (TTL 64) | ![](S1%20(3).png) |
 | Ubuntu `ip addr` (10.0.2.6) | ![](ubuntu_ip.png) |
 | Ubuntu SNMP listening on 0.0.0.0:161 | ![](S14.png) |
-| Ubuntu strongSwan loaded | ![](setup_ubuntu_ike%S25.png) |
+| Ubuntu strongSwan loaded | ![](S25.png) |
 | Ubuntu finger listening on :79 | ![](setup_ubuntu_finger.png) |
-| SSH from Kali into Ubuntu | ![](images/setup_ssh_ubuntu.png) |
+| SSH from Kali into Ubuntu | ![](setup_ssh_ubuntu.png) |
 
 ---
 
@@ -144,7 +144,7 @@
 
 ### Challenge 6 — Anonymous LDAP query
 - **Host:** `ldap.forumsys.com` (public test server) | **Command:** `ldapsearch -x -H ldap://ldap.forumsys.com -b "dc=example,dc=com"`
-- **Evidence:** ![](images/ch06_ldap_top.png) ![](images/ch06_ldap_end.png)
+- **Evidence:** ![](S6.png) ![](S6%20(1).png)
 - **Findings:** Anonymous simple bind succeeded. Returned `cn=admin` (LDAP administrator), and users `newton`, `einstein` (telephoneNumber 314-159-2653) and `tesla` (uidNumber 88888, gidNumber 99999, homeDirectory). Output was cut at 60 lines.
 - **Analysis:** Anonymous binds expose usernames, the admin DN, email addresses and POSIX attributes, useful for phishing and password spraying.
 - **Limitations:** A public practice server, so open access is intended. Output truncated by `head -60`. Group entries were not enumerated. LDAP was unencrypted on port 389.
@@ -219,7 +219,7 @@
 
 ### Challenge 14 — SNMP NSE
 - **Host:** Ubuntu 10.0.2.6 | **Command:** `nmap -sU -p161 --script=snmp-sysdescr,snmp-processes 10.0.2.6`
-- **Evidence:** ![](images/ch14_snmp_nse_top.png) ![](images/ch14_snmp_nse_end.png)
+- **Evidence:** ![](S14.png) ![](S14%20(1).png)
 - **Findings:** 161/udp open. sysDescr `Linux ubuntu 7.0.0-30-generic ... x86_64`, uptime 6 min 47 s. `snmp-processes` listed the full process table with PIDs, paths and arguments (for example `systemd`, `gjs`, `ptyxis`, `bash`, `snmpd`).
 - **Analysis:** The process list is the more serious leak: running software, paths and command-line arguments are visible without credentials.
 - **Limitations:** Deliberately misconfigured by me on a live-session VM. Read-only access only.
@@ -312,7 +312,7 @@
 ### Challenge 22 — Correlation table
 - **Sources used:** (1) SMB null session (Ch. 11 and 12), (2) SMTP VRFY (Ch. 7), (3) service fingerprints from `nmap -sV` (Ch. 16), (4) finger (Ch. 18, Ubuntu).
 - **Note:** enum4linux and the NSE script query the same Samba null session, so I count them as **one** source. Their matching RIDs are expected, not independent proof.
-- **Evidence:** ![](images/ch22_groups.png) (empty group result) and the screenshots of Ch. 7, 11, 12, 16.
+- **Evidence:** ![](S22.png)![](S22%20(1).png) (empty group result) and the screenshots of Challenge. 7, 11, 12, 16.
 
 | Username | RID | SMB null session | SMTP VRFY | Service evidence | Group | Notes |
 |---|---|---|---|---|---|---|
@@ -373,18 +373,18 @@ Every row names its host, because the evidence comes from several machines.
 
 | # | Section | Host | Evidence | Key facts |
 |---|---|---|---|---|
-| 1 | Open ports | Metasploitable 10.0.2.4 | ![](images/ch02_nmap_fast.png) | 17 open (top 100), 22 open (full `-sV`) |
-| 2 | OS fingerprint | Metasploitable | [Ch. 5](#challenge-5--ttl-os-fingerprinting), [17](#challenge-17--os-detection), [24](#challenge-24--wireshark-os-detection) | TTL 64, Linux 2.6.9 - 2.6.33, window 5792 |
-| 3 | Service versions | Metasploitable | ![](images/ch16_sv.png) | vsFTPd 2.3.4, OpenSSH 4.7p1, Samba 3.0.20, BIND 9.4.2, Apache 2.2.8, ProFTPD 1.3.1, MySQL 5.0.51a |
-| 4 | SMB users/shares | Metasploitable | [Ch. 11](#challenge-11--smb-nse-enumeration), [12](#challenge-12--enum4linux) | 35 users, shares print$, tmp, opt, IPC$, ADMIN$, only `tmp` anonymous |
-| 5 | DNS architecture | Metasploitable plus public | ![](images/ch26_udp_dns.png) | BIND 9.4.2 (CHAOS `version.bind`), 53/udp open, AXFR for `localdomain` failed. example.com on Cloudflare. zonetransfer.me gave 53 records |
-| 6 | LDAP users/groups | **ldap.forumsys.com** | [Ch. 6](#challenge-6--anonymous-ldap-query) | Anonymous bind works. Groups not enumerated |
-| 7 | NFS exports | Metasploitable | ![](images/ch13_nfs_mount.png) | `/ *`, mounted read-only |
-| 8 | SNMP info | **Ubuntu 10.0.2.6** | [Ch. 4](#challenge-4--snmpwalk), [14](#challenge-14--snmp-nse) | `public` works, 80 OIDs, process list |
-| 9 | NTP topology | **time.google.com** | [Ch. 8](#challenge-8--ntp-enumeration), [28](#challenge-28--ntp-trace) | Stratum 1, control queries blocked, no chain |
-| 10 | RPC services | Metasploitable | ![](images/ch19_rpcinfo.png) | portmapper, nfs, mountd, status, nlockmgr |
+| 1 | Open ports | Metasploitable 10.0.2.4 | ![](S2.png) | 17 open (top 100), 22 open (full `-sV`) |
+| 2 | OS fingerprint | Metasploitable | [Challenge. 5](#challenge-5--ttl-os-fingerprinting), [17](#challenge-17--os-detection), [24](#challenge-24--wireshark-os-detection) | TTL 64, Linux 2.6.9 - 2.6.33, window 5792 |
+| 3 | Service versions | Metasploitable | ![](S16.png) | vsFTPd 2.3.4, OpenSSH 4.7p1, Samba 3.0.20, BIND 9.4.2, Apache 2.2.8, ProFTPD 1.3.1, MySQL 5.0.51a |
+| 4 | SMB users/shares | Metasploitable | [Challenge. 11](#challenge-11--smb-nse-enumeration), [12](#challenge-12--enum4linux) | 35 users, shares print$, tmp, opt, IPC$, ADMIN$, only `tmp` anonymous |
+| 5 | DNS architecture | Metasploitable plus public | ![](S26.png) | BIND 9.4.2 (CHAOS `version.bind`), 53/udp open, AXFR for `localdomain` failed. example.com on Cloudflare. zonetransfer.me gave 53 records |
+| 6 | LDAP users/groups | **ldap.forumsys.com** | [Challenge. 6](#challenge-6--anonymous-ldap-query) | Anonymous bind works. Groups not enumerated |
+| 7 | NFS exports | Metasploitable | ![](S13.png) | `/ *`, mounted read-only |
+| 8 | SNMP info | **Ubuntu 10.0.2.6** | [Challenge. 4](#challenge-4--snmpwalk), [14](#challenge-14--snmp-nse) | `public` works, 80 OIDs, process list |
+| 9 | NTP topology | **time.google.com** | [Challenge. 8](#challenge-8--ntp-enumeration), [28](#challenge-28--ntp-trace) | Stratum 1, control queries blocked, no chain |
+| 10 | RPC services | Metasploitable | ![](S19.png) | portmapper, nfs, mountd, status, nlockmgr |
 
-**Extra rows:** IKE answered with NO-PROPOSAL-CHOSEN (Ubuntu, Ch. 25). Finger exposes user details (Ubuntu, Ch. 18).
+**Extra rows:** IKE answered with NO-PROPOSAL-CHOSEN (Ubuntu, Challenge. 25). Finger exposes user details (Ubuntu, Challenge. 18).
 
 **UDP scan of Metasploitable** (`nmap -sU -Pn -p53,123,161,389,500`): 53 **open**, 123 / 161 / 389 / 500 **closed**. This is the evidence that sections 6, 8 and 9 had to use other hosts.
 
