@@ -45,10 +45,10 @@
 | Kali `ip addr` | ![](S1%20(2).png) |
 | Metasploitable `ip addr` | ![](S1%20.png) |
 | Ping Kali → Metasploitable (TTL 64) | ![](S1%20(3).png) |
-| Ubuntu `ip addr` (10.0.2.6) | ![](images/setup_ubuntu_ip.png) |
-| Ubuntu SNMP listening on 0.0.0.0:161 | ![](images/setup_ubuntu_snmp.png) |
-| Ubuntu strongSwan loaded | ![](images/setup_ubuntu_ike.png) |
-| Ubuntu finger listening on :79 | ![](images/setup_ubuntu_finger.png) |
+| Ubuntu `ip addr` (10.0.2.6) | ![](ubuntu_ip.png) |
+| Ubuntu SNMP listening on 0.0.0.0:161 | ![](S14.png) |
+| Ubuntu strongSwan loaded | ![](setup_ubuntu_ike%S25.png) |
+| Ubuntu finger listening on :79 | ![](setup_ubuntu_finger.png) |
 | SSH from Kali into Ubuntu | ![](images/setup_ssh_ubuntu.png) |
 
 ---
@@ -95,7 +95,7 @@
 ### Challenge 1 — NetBIOS enumeration
 - **Host:** Metasploitable 10.0.2.4 | **Tool:** `nmblookup` (Linux equivalent of Windows `nbtstat`)
 - **Command:** `nmblookup -A 10.0.2.4`
-- **Evidence:** ![](images/ch01_nmblookup.png)
+- **Evidence:** ![](S1%20(NetBOIS).png)
 - **Findings:** Hostname `METASPLOITABLE` (`<00>`, `<03>`, `<20>`), workgroup `WORKGROUP` (`<00>`, `<1d>`, `<1e>`), and `__MSBROWSE__<01>`. All entries `<ACTIVE>`.
 - **Analysis:** Without authenticating, an attacker learns the machine name, the workgroup and that file sharing (`<20>`) is running. This points to SMB enumeration (Challenges 11 and 12).
 - **Limitations:** I used `nmblookup` from Kali instead of Windows `nbtstat -a`, because no Windows VM was used. The tool reported MAC `00-00-00-00-00-00`, which is Samba's placeholder. The real MAC (08:00:27:6A:A5:F6) comes from the Nmap scans. NetBIOS works only on the local segment.
@@ -103,7 +103,7 @@
 
 ### Challenge 2 — Fast Nmap scan
 - **Host:** Metasploitable | **Command:** `nmap -F 10.0.2.4`
-- **Evidence:** ![](images/ch02_nmap_fast.png)
+- **Evidence:** ![](S2.png)
 - **Findings:** 17 open ports (83 closed): 21 ftp, 22 ssh, 23 telnet, 25 smtp, 53 domain, 80 http, 111 rpcbind, 139 and 445 SMB, 513 login, 514 shell, 2049 nfs, 2121 ccproxy-ftp, 3306 mysql, 5432 postgresql, 5900 vnc, 6000 X11. Scan time 0.73 s.
 - **Analysis:** Every open port is attack surface. Telnet, FTP and the r-services send data in cleartext, and databases and remote-access services are reachable. The list decides which later challenges can run on this host.
 - **Limitations:** `-F` checks only the top 100 ports. The full scan in Challenge 16 found more.
@@ -112,7 +112,7 @@
 ### Challenge 3 — DNS records
 - **Host:** `example.com` through the local resolver 192.168.0.1
 - **Commands:** `nslookup example.com`, `dig MX`, `dig NS`, `dig AAAA`
-- **Evidence:** ![](images/ch03_dns_nslookup.png) ![](images/ch03_dns_ns.png) ![](images/ch03_dns_aaaa.png)
+- **Evidence:** ![](S3.png) ![](S3%20(1).png) ![](S3%20(2).png)
 - **Findings:**
 
 | Record | Value |
@@ -128,7 +128,7 @@
 
 ### Challenge 4 — SNMPwalk
 - **Host:** Ubuntu 10.0.2.6 | **Command:** `snmpwalk -v1 -c public 10.0.2.6`
-- **Evidence:** ![](images/ch04_snmpwalk.png)
+- **Evidence:** ![](S4.png)
 - **Findings:** 80 lines returned with the default community `public`. sysDescr = `Linux ubuntu 7.0.0-30-generic #30-Ubuntu SMP PREEMPT_DYNAMIC ... x86_64`, sysName = `ubuntu`, uptime about 5 min, ifNumber = 2. sysContact and sysLocation are snmpd defaults.
 - **Analysis:** Anyone on the network can fingerprint the OS and kernel exactly and learn the hostname and interface count, with no credentials.
 - **Limitations:** I configured this service myself on a live-session VM. SNMPv1 sends the community string in cleartext. Output shows numeric OIDs because MIB names were not installed. Only the first 40 lines are in the screenshot.
@@ -136,7 +136,7 @@
 
 ### Challenge 5 — TTL OS fingerprinting
 - **Host:** Metasploitable | **Command:** `ping -c 4 10.0.2.4`
-- **Evidence:** ![](images/ch05_ttl.png)
+- **Evidence:** ![](S5.png)
 - **Findings:** 4/4 replies, TTL = 64 in every reply, average 1.555 ms.
 - **Analysis:** TTL 64 indicates Linux/Unix. One ping gives an OS guess without logging in. It agrees with Challenges 17 and 24.
 - **Limitations:** TTL is only an indicator, the default can be changed, and each router hop lowers it by 1. Firewalls can block ICMP.
@@ -152,7 +152,7 @@
 
 ### Challenge 7 — SMTP VRFY / EXPN
 - **Host:** Metasploitable | **Command:** `nc 10.0.2.4 25`, then `VRFY root`, `VRFY msfadmin`, `VRFY fakeuser123`
-- **Evidence:** ![](images/ch07_smtp_vrfy.png)
+- **Evidence:** ![](S7.png)
 - **Findings:** Banner `220 metasploitable.localdomain ESMTP Postfix (Ubuntu)`.
 
 | Command | Reply |
@@ -167,7 +167,7 @@
 
 ### Challenge 8 — NTP enumeration
 - **Host:** `time.google.com` (public) | **Commands:** `ntpq -p`, `ntpq -c rv`, `ntpdig`
-- **Evidence:** ![](images/ch08_ntp.png)
+- **Evidence:** ![](S8.png)
 - **Findings:** `ntpq -p` and `ntpq -c rv` both `Request timed out`. `ntpdig` returned `time.google.com 216.239.35.12 s1 no-leap`, offset +28805 s (about 8 h) relative to the Kali VM clock.
 - **Analysis:** Google blocks NTP control queries, so no peer list was exposed. A normal time request still shows stratum 1 and the server IP. The offset shows my Kali clock was wrong, not Google's.
 - **Limitations:** Only one public server was tested. The lab's expected peer list was not reproduced.
@@ -175,7 +175,7 @@
 
 ### Challenge 9 — FTP banner
 - **Host:** Metasploitable | **Command:** `nc 10.0.2.4 21`
-- **Evidence:** ![](images/ch09_ftp_banner.png)
+- **Evidence:** ![](S9.png)
 - **Findings:** `220 (vsFTPd 2.3.4)`. **Version noted: vsFTPd 2.3.4.**
 - **Analysis:** One connection reveals the software and exact version. vsFTPd 2.3.4 is associated with a known backdoor (CVE-2011-2523) in a build distributed in 2011. I did **not** test it, and the banner alone does not prove this copy is affected.
 - **Limitations:** Banners can be changed. Port 2121 (ProFTPD) was not banner-grabbed here.
@@ -183,7 +183,7 @@
 
 ### Challenge 10 — Anonymous FTP login
 - **Host:** Metasploitable | **Command:** `ftp 10.0.2.4` (user `anonymous`)
-- **Evidence:** ![](images/ch10_ftp_anon.png)
+- **Evidence:** ![](S10.png)
 - **Findings:** `230 Login successful.` Remote system UNIX, current directory `/`. `ls` completed but printed **no files**.
 - **Analysis:** Anonymous login gives an unauthenticated entry point. The empty directory means no data was exposed here, but access control is weak.
 - **Limitations:** Only the root was listed. Upload permission and hidden files (`ls -a`) were not tested.
@@ -195,7 +195,7 @@
 
 ### Challenge 11 — SMB NSE enumeration
 - **Host:** Metasploitable | **Command:** `nmap --script smb-os-discovery,smb-enum-users -p445 10.0.2.4`
-- **Evidence:** ![](images/ch11_smb_top.png) ![](images/ch11_smb_bottom.png)
+- **Evidence:** ![](S11.png) ![](S11%20(2).png)
 - **Findings:** OS `Unix (Samba 3.0.20-Debian)`, computer name `metasploitable`, domain `localdomain`, FQDN `metasploitable.localdomain`. User list with RIDs (for example root 1000, user 3002, service 3004, postgres 1216, tomcat55 1220). Only `user` is a non-disabled account.
 - **Analysis:** The version is old and associated with CVE-2007-2447, which I identified but did not test. The user list feeds password guessing on SSH, Telnet and FTP.
 - **Limitations:** "Account disabled" is the SMB status and does not prove an account cannot log in elsewhere. The NetBIOS computer name field was blank.
@@ -203,7 +203,7 @@
 
 ### Challenge 12 — Enum4linux
 - **Host:** Metasploitable | **Command:** `enum4linux -a 10.0.2.4`
-- **Evidence:** ![](images/ch12_enum4linux_users.png) ![](images/ch12_enum4linux_shares.png)
+- **Evidence:** ![](S12.png) ![](S12%20(1).png)![](S12%20(2).png)![](S12%20(3).png)![](S12%20(4).png)![](S12%20(5).png)
 - **Findings:** Null session allowed. 35 users with RIDs. Shares: `print$`, `tmp`, `opt`, `IPC$`, `ADMIN$`. Anonymous mapping: **`tmp` OK (listing OK)**, the others denied. Workgroup `WORKGROUP`.
 - **Analysis:** `tmp` is readable anonymously. The user list adds `msfadmin`, which NSE did not show in my capture.
 - **Limitations:** Write access to `tmp` was not confirmed (N/A). `IPC$` listing returned an access-denied error. The password-policy section waited for input.
@@ -211,7 +211,7 @@
 
 ### Challenge 13 — NFS exports
 - **Host:** Metasploitable | **Commands:** `showmount -e 10.0.2.4`, read-only mount, `ls`
-- **Evidence:** ![](images/ch13_nfs.png) ![](images/ch13_nfs_mount.png)
+- **Evidence:** ![](S13.png)
 - **Findings:** `Export list for 10.0.2.4: / *`. A read-only mount succeeded and `ls` showed the full root filesystem (`bin`, `etc`, `home`, `root`, `tmp`, `var`, and so on).
 - **Analysis:** The whole filesystem is open to any host, which is worse than the lab's `/home` example. An attacker could read password hashes and keys, and if writable could plant files.
 - **Limitations:** Mounted read-only (`ro`), so write access and root squashing were not tested. Only top-level directories were listed.
@@ -227,7 +227,7 @@
 
 ### Challenge 15 — DNS zone transfer
 - **Host:** `zonetransfer.me` via `nsztm1.digi.ninja` (intentionally open) | **Commands:** `dig axfr zonetransfer.me @nsztm1.digi.ninja`, `dnsrecon -d zonetransfer.me -t axfr`, plus a contrast test
-- **Evidence:** ![](images/ch15_axfr.png) ![](images/ch15_dnsrecon_end.png) ![](images/ch15_axfr_refused.png)
+- **Evidence:** ![](S15.png) ![](S15%20(1).png) ![](S15%20(2).png)![](S15%20(3).png)
 - **Findings:** AXFR over TCP returned **53 records** (A, AAAA, NS, CNAME, TXT, NAPTR, SOA) including hosts such as `vpn`, `office`, `owa`, `staging`. `dnsrecon` (after upgrading it from 1.3.1 to 1.6.3 to fix a Python error) also completed. The contrast test against Cloudflare printed `Transfer failed` after **IPv6 connection timeouts**.
 - **Analysis:** A full transfer maps the whole domain in one request. The `sqli`, `xss` and `sshock` TXT records are deliberate test strings, not real vulnerabilities.
 - **Limitations:** `zonetransfer.me` is open on purpose. The Cloudflare contrast did **not** prove a refusal, because only IPv6 was tried and Kali has no global IPv6. A forced-IPv4 retry (`dig -4`) is the correct test.
@@ -235,7 +235,7 @@
 
 ### Challenge 16 — Version detection
 - **Host:** Metasploitable | **Command:** `nmap -sV 10.0.2.4`
-- **Evidence:** ![](images/ch16_sv.png)
+- **Evidence:** ![](S16.png)
 - **Findings:** 22 open ports (scan 190 s):
 
 | Port | Service | Version |
@@ -267,7 +267,7 @@
 
 ### Challenge 17 — OS detection
 - **Host:** Metasploitable | **Command:** `sudo nmap -O 10.0.2.4`
-- **Evidence:** ![](images/ch17_os.png)
+- **Evidence:** ![](S17.png)
 - **Findings:** General purpose, Linux 2.6.X, `cpe:/o:linux:linux_kernel:2.6`, details **Linux 2.6.9 - 2.6.33**, network distance 1 hop. **No accuracy percentage** was printed because Nmap returned a single match.
 - **Analysis:** Agrees with TTL 64 (Challenge 5), the Wireshark capture (Challenge 24) and the VM's own 2.6.24 banner.
 - **Limitations:** Fingerprinting gives a range, not an exact version, and can be affected by virtualization or firewalls.
@@ -275,7 +275,7 @@
 
 ### Challenge 18 — Finger enumeration
 - **Host:** Ubuntu 10.0.2.6 | **Commands:** `nmap -p79`, `finger @10.0.2.6`, `finger ubuntu@10.0.2.6`
-- **Evidence:** ![](images/ch18_finger.png)
+- **Evidence:** ![](S18.png)
 - **Findings:** 79/tcp open. `finger @` returned "No one logged on". `finger ubuntu@` returned name "Live session user", home `/home/ubuntu`, shell `/bin/bash`, last login Wed Dec 16 10:42 UTC on pts/1 **from 10.0.2.15** (my Kali VM). It also listed an `installer` account (never logged in).
 - **Analysis:** Finger exposes valid usernames, home directories, shells and the source address of the last login, without authentication.
 - **Limitations:** I installed fingerd manually (it needed inetd). The empty generic list was probably a permissions effect, not verified.
@@ -283,7 +283,7 @@
 
 ### Challenge 19 — RPC info
 - **Host:** Metasploitable | **Command:** `rpcinfo -p 10.0.2.4`
-- **Evidence:** ![](images/ch19_rpcinfo.png)
+- **Evidence:** ![](S19.png)
 - **Findings:** portmapper (111), status (35367/50741), nfs v2-4 (2049), nlockmgr (50768/55788), mountd v1-3 (52849/53538).
 - **Analysis:** Explains Challenge 13: `mountd` and `nfs` are registered, which is why `showmount` and the mount worked. The portmapper also reveals the random high ports.
 - **Limitations:** Lists only RPC-registered services. Dynamic ports change after reboot. NFS v2 is old.
@@ -291,7 +291,7 @@
 
 ### Challenge 20 — DNSSEC enumeration
 - **Host:** `zonetransfer.me` via `nsztm1.digi.ninja` | **Commands:** `dig +dnssec NSEC`, `dig +dnssec NSEC3PARAM`, `nmap --script dns-nsec-enum`
-- **Evidence:** ![](images/ch20_nsec_dig.png) ![](images/ch20_nsec_nmap.png)
+- **Evidence:** ![](S20.png) ![](S20%20(1).png)![](S20%20(2).png)
 - **Findings:** `dns-nsec-enum`: **No NSEC records found.** NSEC and NSEC3PARAM queries returned only the SOA (the authoritative reply has the `aa` flag).
 - **Analysis:** No NSEC chain was offered, so zone walking gave nothing. The names were already exposed by the open transfer in Challenge 15.
 - **Limitations:** The lab's NSEC disclosure was **not reproduced**. I do not claim the zone uses NSEC3, because NSEC3PARAM returned nothing. Proper demonstration would need my own bind9 zone signed with NSEC.
@@ -303,7 +303,7 @@
 
 ### Challenge 21 — Windapsearch LDAP
 - **Host:** `ldap.forumsys.com` | **Tool:** go-windapsearch built from source | **Commands:** `./windapsearch --dc ldap.forumsys.com -d example.com -m users` and `-m groups`
-- **Evidence:** ![](images/ch21_windapsearch.png)
+- **Evidence:** ![](S21.png)
 - **Findings:** Both modules stopped with `error getting metadata: attribute defaultNamingContext missing`. No entries returned.
 - **Analysis:** Windapsearch targets Active Directory (Domain Admins, Enterprise Admins, Schema Admins). A generic OpenLDAP server has no AD naming context, so the tool exits. Challenge 6 shows what this directory exposes with plain `ldapsearch`.
 - **Limitations:** No AD domain controller was available, so the expected privileged groups were **not** reproduced. The failure comes from the target type, not a hardened server.
@@ -344,7 +344,7 @@ Remaining SMB-only accounts: nobody, daemon, bin, sys, sync, games, man, lp, mai
 
 ### Challenge 23 — DNS cache snooping
 - **Host:** home router resolver 192.168.0.1 | **Commands:** `dig example.com @192.168.0.1`, then `+norecurse` for `example.com` and `someunlikelydomain-xyz123.com`
-- **Evidence:** ![](images/ch23_cache_snoop.png)
+- **Evidence:** ![](S23.png)![](S23%20(1).png)
 - **Findings:** Normal query returned two A records (TTL 271). Both `+norecurse` queries returned **SERVFAIL** with 0 answers.
 - **Analysis:** Cache snooping asks a resolver to answer only from its cache. A returned IP means someone behind it looked the name up recently, which leaks browsing activity. This router rejected every non-recursive query, even for a name known to be cached, so it leaks nothing this way.
 - **Limitations:** **Technique not demonstrated.** SERVFAIL does not tell cached from not cached. One resolver tested. A bind9 resolver where I control the cache would be needed for a clean demonstration.
@@ -352,7 +352,7 @@ Remaining SMB-only accounts: nobody, daemon, bin, sys, sync, games, man, lp, mai
 
 ### Challenge 24 — Wireshark OS detection
 - **Host:** Metasploitable | **Capture:** Wireshark on eth0, filter `ip.addr == 10.0.2.4 && tcp.flags.syn == 1 && tcp.flags.ack == 1`, traffic from `nc -zv 10.0.2.4 21`
-- **Evidence:** ![](images/ch24_wireshark.png)
+- **Evidence:** ![](S24.png)
 - **Findings:** SYN/ACK 10.0.2.4:21 → 10.0.2.15. **TTL 64**, **window size 5792**, Don't Fragment set, TCP header 40 bytes (options present).
 - **Analysis:** TTL 64 means Linux/Unix. Window 5792 is typical of older Linux 2.6 kernels (4 × 1448 bytes). Agrees with `nmap -O`. The lab sheet's example is 5840, so mine differs slightly and I do not claim a match.
 - **Limitations:** One packet is a weak indicator. TCP options were not inspected.
@@ -361,7 +361,7 @@ Remaining SMB-only accounts: nobody, daemon, bin, sys, sync, games, man, lp, mai
 ### Challenge 25 — IKE scan VPN fingerprinting
 - **Host:** Ubuntu 10.0.2.6 (strongSwan 6.0.4, IKEv1, PSK, `aes128-sha1-modp1024`, configured by me)
 - **Commands:** `sudo ike-scan --sport=0 10.0.2.6`, aggressive mode with `-n labserver`, and `--trans='5/128,2,1,2'`
-- **Evidence:** ![](images/ch25_ikescan.png)
+- **Evidence:** ![](S25.png)
 - **Findings:** Every probe got an IKE reply: `Notify message 14 (NO-PROPOSAL-CHOSEN)` with a responder cookie. **0 handshakes returned.**
 - **Analysis:** Replies prove a reachable VPN endpoint without authentication. Because no handshake completed, I **did not observe** the encryption, hash or authentication type, so I do not claim PSK, SHA1 or AES from this scan.
 - **Limitations:** Self-configured lab VPN. My transform shorthand may not match the daemon, which may restrict IKEv1 or modp1024. Local issues fixed on the way: Kali's own `charon` held UDP 500 (stopped), and crypto plugins failed on Ubuntu until the extra-plugins package was installed.
@@ -392,7 +392,7 @@ Every row names its host, because the evidence comes from several machines.
 
 ### Challenge 27 — IPv6 discovery
 - **Host:** Metasploitable, link-local `fe80::a00:27ff:fe6a:a5f6` | **Command:** `sudo nmap -6 -e eth0 -O fe80::a00:27ff:fe6a:a5f6`
-- **Evidence:** ![](images/ch27_ipv6.png)
+- **Evidence:** ![](S27.png)
 - **Findings:** 4 open ports: 22 ssh, 53 domain, 2121 ftp (ProFTPD per Ch. 16), 5432 postgresql. OS Linux 2.6.X (2.6.18 - 2.6.34). MAC matches the IPv4 scans, confirming the same machine.
 - **Analysis:** IPv6 exposes a different, smaller set of services than IPv4. A firewall that covers only IPv4 leaves these open. The address is built from the MAC (EUI-64).
 - **Limitations:** Link-local works only on the same segment. No `-sV` over IPv6, so service names are Nmap's port guesses. Only the top 1000 TCP ports.
@@ -400,7 +400,7 @@ Every row names its host, because the evidence comes from several machines.
 
 ### Challenge 28 — NTP trace
 - **Host:** `time.google.com` | **Command:** `ntptrace time.google.com`
-- **Evidence:** ![](images/ch28_ntptrace.png)
+- **Evidence:** ![](S28.png)
 - **Findings:** `ntptrace` (installed with ntpsec) **printed nothing**. The only stratum evidence is `ntpdig`: stratum 1 (Challenge 8).
 - **Analysis:** `ntptrace` normally shows a chain to the time source. It relies on control queries, which Google blocks.
 - **Limitations:** No chain was produced and I do not invent one. A server I control would be needed.
@@ -408,7 +408,7 @@ Every row names its host, because the evidence comes from several machines.
 
 ### Challenge 29 — SMTP enumeration via Nmap
 - **Host:** Metasploitable | **Command:** `nmap -p25 --script=smtp-enum-users,smtp-open-relay 10.0.2.4`
-- **Evidence:** ![](images/ch29_smtp_nse.png)
+- **Evidence:** ![](S29.png)
 - **Findings:** `smtp-open-relay`: *Server doesn't seem to be an open relay, all tests failed.* `smtp-enum-users`: *Method RCPT returned a unhandled status code* (**no users listed**).
 - **Analysis:** Not an open relay, which is a good result. The failed enumeration is a tool limitation: manual `VRFY` in Challenge 7 did separate real from fake users.
 - **Limitations:** The script's default RCPT method was not handled. Relay test covers only its own patterns.
@@ -420,42 +420,18 @@ The lab sheet lists 11 bullets but says "10/13 categories". I used the 11 bullet
 
 | # | Category | Status | Host | Evidence |
 |---|---|---|---|---|
-| 1 | OS Linux | ✅ Confirmed | Metasploitable | Ch. 5, 17 |
-| 2 | Dozens of open ports | ✅ Confirmed (22) | Metasploitable | Ch. 16 |
-| 3 | SMB guest/null login | ✅ Confirmed | Metasploitable | Ch. 12 |
-| 4 | NFS export | ✅ Confirmed (`/`) | Metasploitable | Ch. 13 |
-| 5 | SMTP VRFY shows users | ✅ Confirmed | Metasploitable | Ch. 7 |
-| 6 | IPv6 responding | ✅ Confirmed | Metasploitable | Ch. 27 |
-| 7 | SNMP `public` works | ✅ Confirmed | Ubuntu | Ch. 4, 14 |
-| 8 | DNS zone transfer | ✅ Confirmed | zonetransfer.me | Ch. 15 |
-| 9 | LDAP anonymous bind | ✅ Confirmed | ldap.forumsys.com | Ch. 6 |
+| 1 | OS Linux | ✅ Confirmed | Metasploitable | Challenge. 5, 17 |
+| 2 | Dozens of open ports | ✅ Confirmed (22) | Metasploitable | Challenge. 16 |
+| 3 | SMB guest/null login | ✅ Confirmed | Metasploitable | Challenge. 12 |
+| 4 | NFS export | ✅ Confirmed (`/`) | Metasploitable | Challenge. 13 |
+| 5 | SMTP VRFY shows users | ✅ Confirmed | Metasploitable | Challenge. 7 |
+| 6 | IPv6 responding | ✅ Confirmed | Metasploitable | Challenge. 27 |
+| 7 | SNMP `public` works | ✅ Confirmed | Ubuntu | Challenge. 4, 14 |
+| 8 | DNS zone transfer | ✅ Confirmed | zonetransfer.me | Challenge. 15 |
+| 9 | LDAP anonymous bind | ✅ Confirmed | ldap.forumsys.com | Challenge. 6 |
 | 10 | NTP upstream servers | ⚠️ Partial | time.google.com | Stratum 1 only, no upstream shown |
 | 11 | IKE PSK | ⚠️ Partial | Ubuntu | IKE answered, PSK not observed |
-| 12 | RPC services (extra) | ✅ Confirmed | Metasploitable | Ch. 19 |
-| 13 | Finger (extra) | ✅ Confirmed | Ubuntu | Ch. 18 |
-
-**Score: 11 confirmed, 2 partial, out of 13.** This meets the 10/13 target **across several hosts**, not on one machine. On Metasploitable alone, 7 categories are confirmed (rows 1 to 6 and 12). Partial items are not counted as confirmed.
+| 12 | RPC services (extra) | ✅ Confirmed | Metasploitable | Challenge. 19 |
+| 13 | Finger (extra) | ✅ Confirmed | Ubuntu | Challenge. 18 |
 
 ---
-
-## 6. Overall limitations
-
-- **Several hosts:** Metasploitable has no SNMP, LDAP, NTP or IKE (UDP scan, Challenge 26). Those results come from the Ubuntu VM or public servers and are labelled.
-- **Self-built weaknesses:** SNMP, IKE and finger on Ubuntu were set up by me in a **live session**, so they show how a misconfigured host looks, not a real environment. They disappear on reboot.
-- **Public targets:** `zonetransfer.me` and `ldap.forumsys.com` are open for practice and are not typical of real systems.
-- **Limited results:** Challenges 8, 20, 21, 23, 25 and 28 did not produce the lab's expected output. Reasons are given in each section, and nothing was claimed beyond what the output showed.
-- **Substitutions:** `nmblookup` replaced `nbtstat` (Challenge 1). Separate `dig` queries replaced `dig ANY`.
-- **Clock:** the Kali VM clock was about 8 hours off (Challenge 8), so tool timestamps use that clock.
-- **Scope:** read-only checks only. No exploitation, no file reads of sensitive content, no password attacks.
-
-## 7. Conclusion
-
-Metasploitable 2 exposes a very large attack surface to unauthenticated enumeration: an exported root NFS filesystem, an open SMB share with a null session, 35 enumerable accounts, outdated service versions, and a root bind shell on port 1524. The Ubuntu lab VM showed how SNMP, finger and IKE leak data when misconfigured. The public targets showed zone transfers and anonymous LDAP. Cross-checking tools (TTL, Nmap, Wireshark, banners, VRFY) gave consistent results, and where tools failed, the report records why instead of filling the gap.
-
-**Main recommendations:** remove legacy services (Telnet, r-services, finger, bind shell), disable null sessions and anonymous access, restrict NFS and SNMP, hide version banners, patch or replace old software, and firewall both IPv4 and IPv6.
-
----
-
-### Appendix: evidence file checklist
-
-`setup_*` (8), `ch01` to `ch30` screenshots in `images/`. Saved text outputs (if kept): `ch04_snmpwalk.txt`, `ch11_smb.txt`, `ch12_enum4linux.txt`, `ch12_users.txt`, `ch22_groups.txt`. Wireshark capture: `wireshark_eth02JAB03.pcapng`.
