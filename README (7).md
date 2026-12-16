@@ -2,25 +2,12 @@
 
 | | |
 |---|---|
-| **Name** | `<YOUR NAME>` |
-| **Class** | `<YOUR CLASS>` |
+| **Name** | `NUR ANIS NAJWA BINTI KAMARUDIN` |
+| **Class** | `B01-LO4` |
 | **Course** | IKB21403 Vulnerability Analysis, Chapter 5 Enumeration |
-| **Lab dates** | 13 to 16 December 2026 |
-| **Challenges attempted** | **30 of 30** (23 full result, 5 limited result, 2 compiled from evidence) |
-
-> All testing was done in an isolated VirtualBox lab network, against machines I own or public practice targets that are intentionally open for learning (`zonetransfer.me`, `ldap.forumsys.com`). No exploitation was performed. Only enumeration and read-only checks.
+| **Challenges attempted** | **30 of 30** |
 
 ---
-
-## How to review this report (for the marker)
-
-1. **Section 1** shows the lab setup and which host each challenge used.
-2. **Section 2** is a one-page results table with a status for every challenge. Click the number to jump to it.
-3. **Section 3** has one block per challenge, always in the same order: *Host, Command, Evidence, Findings, Analysis, Limitations, Mitigation*.
-4. **Section 5** (Challenges 22, 26, 30) merges the evidence into the correlation table, profile and scorecard.
-5. **Section 6** lists the overall limitations. Where a result is partial or negative, it is stated honestly rather than claimed as a success.
-
-Screenshots are in `images/`, named `chNN_*.png`. Raw outputs, where saved, are in `evidence/`.
 
 **Status key:** ✅ Full result | ⚠️ Limited result (tool ran, expected output not reproduced, reason explained) | 📋 Compiled from earlier evidence
 
@@ -51,18 +38,11 @@ Screenshots are in `images/`, named `chNN_*.png`. Raw outputs, where saved, are 
 
 **Why a second victim:** a UDP scan (Challenge 26) showed Metasploitable has **no** SNMP (161), NTP (123), LDAP (389) or IKE (500), so those challenges needed another host.
 
-**Setup problems fixed (for transparency):**
-
-- Metasploitable boot: the VM first booted a Kali installer ISO by mistake. I stopped it before installing, removed the VM and recreated it from a fresh `.vmdk` with the optical drive empty.
-- Ubuntu VM: the graphics controller was changed from VMSVGA to VBoxSVGA to get past a `vmwgfx` boot error.
-- Ubuntu VM clipboard did not work, so I enabled OpenSSH and ran the long commands over SSH from Kali.
-- Two VMs on plain NAT could not see each other (both had 10.0.2.15), so they were moved to a shared NAT Network.
-
 **Setup evidence:**
 
 | Evidence | Screenshot |
 |---|---|
-| Kali `ip addr` | ![](images/setup_kali_ip.png) |
+| Kali `ip addr` | ![](S1%20(2).png) |
 | Metasploitable `ip addr` | ![](images/setup_metasploitable_ip.png) |
 | Ping Kali → Metasploitable (TTL 64) | ![](images/setup_ping.png) |
 | Ubuntu `ip addr` (10.0.2.6) | ![](images/setup_ubuntu_ip.png) |
