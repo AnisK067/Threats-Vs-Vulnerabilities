@@ -41,11 +41,11 @@ This is a two-VM VulnHub boot2root lab themed around the fictional "Stheno Corpo
 - VM hostnames (observed at console only, not logged into): `HereBeICBMs` ("Doomsday Server", `.105`) and `stheno` ("Control Server", `.107`)
 - Per the lab's own notes, `.107` is not expected to be directly reachable/interactive from the host; it responded to ICMP during the sweep but this has not yet been tested at the TCP/service level.
 
-**[Screenshot: Host-only network adapter configuration (VirtualBox Host Network Manager)]**
+**![](doom%20host%20only.png)**
 
-**[Screenshot: Doomsday Server VM booted — hostname `HereBeICBMs` at login prompt]**
+**![](doom%20server.png)**
 
-**[Screenshot: Control Server VM booted — hostname `stheno` at login prompt]**
+**![](doom%20control.png)**
 
 ---
 
@@ -65,7 +65,7 @@ Nmap scan report for 192.168.56.107 — Host is up
 ```
 (Other hosts on the network — `.100`, `.103`, `.104` — are unrelated infrastructure/leftover VMs, not part of this target scope.)
 
-**[Screenshot: Kali attacker VM network config (`ip a`) + `nmap -sn` ping sweep results]**
+**![](doom_sn-.png)**
 
 ### 5.2 Port & Service Scanning (192.168.56.105)
 ```
@@ -81,9 +81,8 @@ $ nmap -sC -sV -p- 192.168.56.105
 
 Ports 110 and 30109 have not yet been analyzed in depth — flagged for follow-up, likely related to a custom tool found later in Section 7.
 
-**[Screenshot: Full `nmap -sC -sV -p-` output showing open ports 22/80/110/30109]**
-
-**[Screenshot: Manual `nc` session against port 110 showing fake POP3 banner behavior]**
+**![](nmap%20-p-.png)**
+**![](last%20nmap%20-p-.png)**
 
 ---
 
@@ -105,12 +104,12 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
 | `/server-status` | 403 | mod_status blocked, as expected |
 | `.htaccess`, `.htpasswd` variants | 403 | Blocked, as expected |
 
-**[Screenshot: Gobuster directory enumeration results]**
+**![](doom%20gobuster.png)**
 
 ### 6.2 Login Portal
 `http://192.168.56.105/login/` presents a username/password form (POST to `index.php`). Invalid submissions return the custom message `Username/Password Does not exist`, implemented server-side rather than via a framework default — consistent with hand-rolled authentication logic.
 
-**[Screenshot: "Stheno Corporation Login Portal" in browser, showing "Username/Password Does not exist" error]**
+**![](doom_user_not.png)**
 
 ---
 
@@ -133,7 +132,7 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
 - **Result:** Authenticated session established (valid `PHPSESSID` cookie issued). The response changed from the generic login error to an authenticated panel reading **"Account Type: Administrator"**, with a new form field (`qUser`, action `Query Email`) — i.e. the payload matched the first row returned by the (now unconstrained) query, which happened to be an administrator-type account.
 - **Impact:** Full authentication bypass without valid credentials.
 
-**[Screenshot: curl request/response showing SQLi login bypass → "Account Type: Administrator" panel]**
+**![](doom%20admin.png)**
 
 ### 7.2 Vulnerability: SQL Injection — "Query Email" Feature (`qUser` parameter)
 
@@ -153,11 +152,11 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   # → succeeds, confirming the underlying query returns exactly one column
   ```
 
-  **[Screenshot: Boolean-true test (`'1'='1`) returning full email list]**
+**![](<doom 1=1.png>)**
 
-  **[Screenshot: Boolean-false test (`'1'='2`) returning "no user found"]**
+**![](<doom 1=2.png>)**
 
-  **[Screenshot: UNION SELECT 1 test confirming single-column result]**
+**![](doom%20UNION.png)**
 
 - **Database fingerprint:**
   ```
@@ -166,11 +165,9 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   current_user(): admin@localhost
   ```
 
-  **[Screenshot: `database()`/`version()`/`current_user()` fingerprint output]**
+**![](doom%20fingerprint.png)**
 
 - **Table enumeration:** Single table in scope — `users` — with columns: `USER`, `CURRENT_CONNECTIONS`, `TOTAL_CONNECTIONS`, `username`, `password`, `accountType`, `email`.
-
-  **[Screenshot: `information_schema.tables` and `information_schema.columns` enumeration output]**
 
 - **Full data dump:**
   ```
@@ -192,7 +189,7 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
 
   `accountType` appears to encode role: `1` = Administrator, `2` = Software Engineer (confirmed in 7.4), `-1` = unknown/special (account `SOP`, no email — flagged for further investigation).
 
-  **[Screenshot: Full `GROUP_CONCAT` dump of username/password/accountType/email]**
+**![](doom_grpconcat.png)**
 
 - **Impact:** Complete disclosure of the application's user table, including password hashes for all accounts, via an authenticated-but-unauthorized injection point.
 
@@ -210,7 +207,7 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   ```
   Remaining 7 hashes (including `admin`) not yet cracked; further attempts with rule-based mutation in progress.
 
-  **[Screenshot: John the Ripper cracking session — `robert:dexter` result, `--show` output]**
+**![](doom_hash.png)**
 
 ### 7.4 Role-Gated Content Disclosure
 
@@ -224,7 +221,7 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   http://192.168.56.105/login/A4YzJuxf6RxxNQF9/SthenoDev.zip
   ```
 
-  **[Screenshot: Authenticated `robert` session response — "Account Type: Software Engineer" + download link/button]**
+**![](doom%20robert.png)**
 
 - **Retrieved and inspected:**
   ```
@@ -236,17 +233,17 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   - `STHENODEV.mp4`
   - `SthenoDevTool` (likely a binary — suspected to relate to the unidentified services on ports 110/30109)
 
-  **[Screenshot: `7z l SthenoDev.zip` listing — AES encryption method 99, 3 files]**
-
-  **[Screenshot: `zip2john` hash extraction + John cracking session in progress]**
+**![](doom_zip.png)**
 
   Password-cracking of this archive (via `zip2john` + John) is in progress at time of writing.
+
+**![](doom_ziphash.png)**
 
 ### 7.5 Negative Result — SSH
 
 - Credential `robert:dexter` was tested against SSH (port 22) and failed (`Permission denied`). This confirms the web application's user store is independent from the host's OS-level accounts — a distinction worth noting for anyone replicating this chain, since the cracked web credential does not directly yield a system shell.
 
-  **[Screenshot: `ssh robert@192.168.56.105` with `dexter` password → Permission denied]**
+**![](doom_denied.png)**
 
 ### 7.6 Source Code Disclosure via `LOAD_FILE`
  
@@ -260,7 +257,7 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   stheno:x:1000:1000:stheno,,,:/home/stheno:/bin/bash
   developer:x:1001:1001:Stheno Software Engineer,,,:/home/developer:/bin/bash
   ```
-  **[Screenshot: `/etc/passwd` disclosure via LOAD_FILE]**
+**![](doom_loadfile.png)**
  
 - The same technique was used to read the application's own PHP source:
   ```
@@ -276,13 +273,12 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
   ```
   The source also confirmed the `accountType` role mapping directly from code comments: `-1 = SOP`, `1 = Admin`, `2 = Developer`.
  
-  **[Screenshot: full disclosed PHP source of /login/index.php]**
+**![](doom%20accounttype.png)**
  
 - The disclosed credential was tested against: the `SthenoDev.zip` archive password (failed), SSH for both `stheno` and `developer` OS accounts (failed, `Permission denied` for both), and manually against phpMyAdmin (not conclusively tested due to time constraints). Querying `mysql.user` for stored authentication strings for other MySQL accounts (`root`, `phpmyadmin`, `admin`) returned no crackable hash material, consistent with those accounts using the `unix_socket`/`auth_socket` authentication plugin rather than a password hash — a standard, reasonably secure Debian/MariaDB default.
  
-  **[Screenshot: SSH attempts with disclosed DB credential against stheno and developer accounts]**
-  **[Screenshot: mysql.user query showing no crackable hashes for root/phpmyadmin/admin]**
-
+**![](doom_stheno.png)**
+**![](doom_developer.png)**
   ### 7.7 Discovery of SSRF-style Proxy Architecture to the Control Server
  
 - Reading the root `index.php` and `flag.php` sources via the same `LOAD_FILE` technique revealed that **both pages are thin proxies to the Control Server (192.168.56.107)**, using PHP's `file()` function against a hardcoded, non-parameterized URL:
@@ -303,9 +299,8 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
 - Because the URL in both scripts is a fixed string rather than built from user input, this is **not an exploitable SSRF** — the fetched destination cannot be redirected to another path or host via these two entry points. It does, however, conclusively confirm that `.105` has outbound HTTP access to `.107` on port 80, and that **all authoritative state (the countdown timer and the flag content) is held on the Control Server**, with `.105` acting only as a read-only, user-facing window onto it.
 - A full port scan of `.107` from the attacker machine (`nmap -p- 192.168.56.107`, ~27 minutes) confirmed **all 65,535 ports filtered / no-response** — consistent with the lab's documented firewall rules. `.107` is reachable only from `.105`, not from the external attacker host. This means any further interaction with the Control Server, or the actual device-disable mechanism, must be performed from a foothold on `.105` itself.
  
-  **[Screenshot: disclosed index.php source showing the countdown.js / count.txt proxy]**
-  **[Screenshot: disclosed flag.php source showing the flag.html proxy]**
-  **[Screenshot: full nmap -p- scan of 192.168.56.107 showing all ports filtered]**
+**![](doom_cindex.png)**
+**![](doom_cflag.png)**  
 
   ### 7.8 Arbitrary File Write — Confirmed but Restricted
  
@@ -323,9 +318,9 @@ $ gobuster dir -u http://192.168.56.105/ -w /usr/share/wordlists/dirb/common.txt
 - A further attempt to write into `/home/developer/` (testing for a world-writable home directory, which would have enabled dropping an `authorized_keys` file for SSH access) also failed to produce a readable file, closing off that avenue as well.
 - **Conclusion:** arbitrary file write is confirmed but is constrained to locations writable by the `mysql` system account (e.g. `/tmp`), which does not include the web root, user home directories, or (separately confirmed) root/adm-owned log directories such as `/var/log/apache2/`. This is a meaningful, correctly-configured boundary on an otherwise heavily exploitable application.
  
-  **[Screenshot: failed webshell write and 404 confirmation]**
-  **[Screenshot: successful /tmp write/read-back control test]**
-  **[Screenshot: failed /home/developer/ write test]**
+**![](doom_404.png)**
+**![](doom_webshell.png)**
+**![](doom_home.png)**
 
 ### 7.9 Ruled-Out Avenues (for completeness)
  
