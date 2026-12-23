@@ -11,7 +11,7 @@ A hands-on repository for IKB21403 Vulnerability Analysis. Students will find la
 | ACTIVE FOOTPRINTINGs                      | Lab 5 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W6-Lab%205.md|
 | SCANNING                                  | Lab 6 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W7-Lab%206.md|
 | C5 Enumeration                            | Week 7 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W8-Lab%207.md|
-| Doomsday                                  | Week 8 |
+| Doomsday                                  | Week 8 |https://github.com/AnisK067/Threats-Vs-Vulnerabilities/blob/main/W9-Lab%208.md|
 | Vulnerable Machine:       | Week 9 |
 | Vulnerable Machine:       | Week 10|
 
