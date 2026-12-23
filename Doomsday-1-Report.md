@@ -1,11 +1,9 @@
 # Doomsday: 1 — Penetration Test Report
 
-**Target:** Doomsday: 1 (VulnHub)
-**Author (box creator):** c0rruptedb1t
-**Lab source:** https://www.vulnhub.com/entry/doomsday-1,413/
-**Tester:** Nur Anis Najwa Binti Kamarudin (52215125486)
-
-**Status:** Submitted as a final report of work completed. An initial low-privilege foothold and the challenge flag(s) were not obtained within the available time; see Sections 8–9 and 12 for a full account of what was attempted and the reasoning behind where effort was spent.
+* **Target:** Doomsday: 1 (VulnHub)
+* **Author (box creator):** c0rruptedb1t
+* **Lab source:** https://www.vulnhub.com/entry/doomsday-1,413/
+* **Tester:** Nur Anis Najwa Binti Kamarudin (52215125486)
 
 ---
 
